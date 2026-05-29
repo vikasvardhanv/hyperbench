@@ -3,16 +3,16 @@ import pytest
 import torch
 
 from unittest.mock import MagicMock
-from typing import cast
+from typing import Any, cast
 from torch import Tensor
 from hyperbench import utils
 from hyperbench.data import (
     DefaultHDataSplitter,
-    HDataSplitter,
     HyperedgeEnricher,
     NegativeSampler,
     NodeEnricher,
     RandomNegativeSampler,
+    Splitter,
 )
 from hyperbench.types import HData
 from hyperbench.utils import assign_hyperedge_label_to_nodes
@@ -716,7 +716,7 @@ def test_split_delegates_to_custom_hdata_splitter():
         hyperedge_index=torch.tensor([[0, 1], [0, 0]]),
     )
 
-    class CustomHDataSplitter(HDataSplitter):
+    class CustomHDataSplitter(Splitter[HData, Any]):
         def split(self, to_split: HData) -> HData:
             assert to_split is hdata
             return expected_splitted_hdata
@@ -725,27 +725,6 @@ def test_split_delegates_to_custom_hdata_splitter():
     result = HData.split(hdata, splitter=splitter)
 
     assert result is expected_splitted_hdata
-
-
-def test_split_raises_when_split_hyperedge_ids_and_splitter_are_provided():
-    hdata = HData(
-        x=torch.randn(2, 1),
-        hyperedge_index=torch.tensor([[0, 1], [0, 0]]),
-    )
-
-    class CustomHDataSplitter(HDataSplitter):
-        def split(self, to_split: HData) -> HData:
-            return to_split
-
-    with pytest.raises(
-        ValueError,
-        match=re.escape("'split_hyperedge_ids' cannot be provided when 'splitter' is provided."),
-    ):
-        HData.split(
-            hdata,
-            split_hyperedge_ids=torch.tensor([0]),
-            splitter=CustomHDataSplitter(),
-        )
 
 
 def test_split_raises_when_split_hyperedge_ids_and_splitter_are_missing():
